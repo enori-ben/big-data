@@ -1,0 +1,539 @@
+\documentclass[12pt,a4paper]{report}
+
+% ---------- Packages ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{setspace}
+\usepackage{titlesec}
+
+% ---------- Formatting ----------
+\onehalfspacing
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\graphicspath{{screenshots/}}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue,
+    citecolor=blue,
+    pdftitle={TP07 - Hadoop MapReduce and Streaming},
+    pdfauthor={Student}
+}
+
+\titleformat{\chapter}
+  {\normalfont\huge\bfseries}{\thechapter}{20pt}{}
+
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{gray!8},
+    columns=fullflexible
+}
+
+% ---------- Document ----------
+\begin{document}
+
+% ---------- Cover Page ----------
+\begin{titlepage}
+    \centering
+
+    {\Large \textbf{University of El Oued}}\\[0.4cm]
+    {\large Faculty of Exact Sciences}\\[0.3cm]
+    {\large Department of Computer Science}\\[1.5cm]
+
+    \rule{\textwidth}{1.2pt}\\[0.5cm]
+    {\Huge \textbf{Practical Work Report}}\\[0.4cm]
+    {\LARGE \textbf{TP07}}\\[0.3cm]
+    {\Large Hadoop MapReduce and Streaming}\\[0.5cm]
+    \rule{\textwidth}{1.2pt}\\[1.5cm]
+
+    {\large \textbf{Module:} Big Data}\\[0.5cm]
+    {\large \textbf{Academic Year:} 2026--2027}\\[1.5cm]
+
+    \begin{flushleft}
+        \large
+        \textbf{Student:} Noureddine Ben Attous\\[0.4cm]
+        \textbf{Speciality:} Artificial Intelligence and Data Science\\[0.4cm]
+        \textbf{Level:} Master's Degree
+    \end{flushleft}
+
+    \vfill
+    {\large December 2026}
+\end{titlepage}
+
+% ---------- Front Matter ----------
+\pagenumbering{roman}
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+
+% ==================================================
+\chapter{Introduction}
+
+\section{Context}
+
+Apache Hadoop is an open-source framework designed for distributed storage and processing of large datasets. It provides several components, including Hadoop Distributed File System (HDFS), Yet Another Resource Negotiator (YARN), and MapReduce.
+
+In this practical work, Hadoop was configured in an Ubuntu environment running through WSL2. Hadoop Streaming was used to execute Python mapper and reducer programs.
+
+\section{Objectives}
+
+The main objectives of this practical work were:
+
+\begin{itemize}
+    \item Understand the roles of HDFS, YARN, and MapReduce.
+    \item Configure and run a Hadoop environment.
+    \item Implement WordCount using Hadoop Streaming and Python.
+    \item Analyze campus events stored in CSV format.
+    \item Compare one-reducer and two-reducer executions.
+    \item Evaluate the effect of a Combiner.
+    \item Execute a Map-only job.
+    \item Process a dataset containing 10,000 records.
+    \item Monitor MapReduce applications using YARN.
+\end{itemize}
+
+\section{Environment}
+
+The practical work was performed using the following environment:
+
+\begin{itemize}
+    \item Operating system: Windows with Ubuntu on WSL2.
+    \item Java: OpenJDK 17.
+    \item Hadoop: Version 3.5.0.
+    \item Programming language: Python 3.
+    \item Processing framework: Hadoop MapReduce.
+    \item Data storage: HDFS.
+    \item Resource management: YARN.
+\end{itemize}
+
+% ==================================================
+\chapter{Task 2: WordCount with Hadoop Streaming}
+
+\section{Objective}
+
+The objective was to implement a WordCount application using Python mapper and reducer scripts executed through Hadoop Streaming.
+
+\section{Implementation}
+
+The mapper reads text lines, converts words to lowercase, extracts tokens, and emits each word with the value 1.
+
+The reducer receives words grouped by key and calculates the total frequency of each word.
+
+The input file contained five lines of text.
+
+\section{Execution Results}
+
+The Hadoop Streaming job completed successfully.
+
+\begin{table}[H]
+\centering
+\caption{WordCount execution counters}
+\begin{tabular}{lr}
+\toprule
+\textbf{Counter} & \textbf{Value}\\
+\midrule
+Map input records & 5\\
+Map output records & 33\\
+Reduce input groups & 19\\
+Reduce output records & 19\\
+Map tasks & 2\\
+Reduce tasks & 1\\
+Failed shuffles & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The Streaming mapper converts all words to lowercase. Therefore, words such as ``Big'' and ``big'' are counted together. This explains why the Streaming output contains 19 unique words, compared with 20 in the case-sensitive built-in WordCount result.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{01-hdfs-input.PNG}
+\caption{WordCount input file stored in HDFS}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{02-mapreduce-execution.png}
+\caption{Hadoop MapReduce execution}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{03-wordcount-results.png}
+\caption{WordCount output results}
+\end{figure}
+
+% ==================================================
+\chapter{Task 3: Campus Event Analytics}
+
+\section{Dataset Description}
+
+A CSV dataset containing 12 campus event records was used. Each record includes an event ID, student ID, event type, department, and event timestamp.
+
+The dataset contains three departments:
+Computer Science, Mathematics, and Physics.
+
+\section{A. Check-ins by Department}
+
+The mapper selected records whose event type was \texttt{check-in}. It emitted the department as the key and 1 as the value. The reducer calculated the total number of check-ins for each department.
+
+\begin{table}[H]
+\centering
+\caption{Check-ins by department}
+\begin{tabular}{lc}
+\toprule
+\textbf{Department} & \textbf{Number of check-ins}\\
+\midrule
+Computer Science & 3\\
+Mathematics & 3\\
+Physics & 3\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{04-campus-department.PNG}
+\caption{Campus check-ins grouped by department}
+\end{figure}
+
+\section{B. Events by Type}
+
+The second analysis counted all events according to their event type.
+
+\begin{table}[H]
+\centering
+\caption{Number of events by type}
+\begin{tabular}{lc}
+\toprule
+\textbf{Event type} & \textbf{Count}\\
+\midrule
+check-in & 9\\
+library-entry & 1\\
+open-course & 2\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{05-campus-event-types.PNG}
+\caption{Campus events grouped by event type}
+\end{figure}
+
+\section{C. Late Check-ins}
+
+The objective was to extract check-ins occurring after 08:15 UTC on November 10, 2026.
+
+The mapper filtered the CSV records and emitted the student ID, department, and event timestamp. This task used Map-only processing.
+
+Four records matched the condition:
+
+\begin{table}[H]
+\centering
+\caption{Late check-in records}
+\begin{tabular}{lll}
+\toprule
+\textbf{Student ID} & \textbf{Department} & \textbf{Time (UTC)}\\
+\midrule
+S204 & Mathematics & 08:20\\
+S411 & Computer Science & 08:22\\
+S204 & Mathematics & 08:30\\
+S204 & Mathematics & 08:40\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{06-campus-late-checkins.PNG}
+\caption{Late check-in extraction results}
+\end{figure}
+
+% ==================================================
+\chapter{Task 4: MapReduce Experiments}
+
+\section{Experiment A: One Reducer vs. Two Reducers}
+
+The department aggregation was executed first with one reducer and then with two reducers.
+
+Both executions produced the same final counts:
+
+\begin{itemize}
+    \item Computer Science: 3
+    \item Mathematics: 3
+    \item Physics: 3
+\end{itemize}
+
+The two-reducer execution created two output part files. The keys were distributed between the two reducers, but the combined results remained identical.
+
+\begin{table}[H]
+\centering
+\caption{Reducer configuration comparison}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Metric} & \textbf{One reducer} & \textbf{Two reducers}\\
+\midrule
+Map tasks & 1 & 1\\
+Reduce tasks & 1 & 2\\
+Map output records & 9 & 9\\
+Reduce output records & 3 & 3\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Because the dataset was small, using two reducers did not necessarily improve execution time. The overhead of launching and coordinating additional tasks can outweigh the benefits of parallelism.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{07-two-reducers.PNG}
+\caption{Execution with two reducers}
+\end{figure}
+
+\section{Experiment B: Combiner}
+
+A Combiner was added to the department aggregation job. The same summation logic was used for both the Combiner and Reducer.
+
+This operation is suitable because addition is associative and commutative.
+
+\begin{table}[H]
+\centering
+\caption{Counters with and without a Combiner}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Counter} & \textbf{Without Combiner} & \textbf{With Combiner}\\
+\midrule
+Map output records & 9 & 9\\
+Combine output records & Not used & 3\\
+Reduce input records & 9 & 3\\
+Reduce output records & 3 & 3\\
+Reduce shuffle bytes & 159 & 55\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The Combiner reduced the records sent to the Reducer from 9 to 3. Shuffle bytes decreased from 159 to 55. This demonstrates how local aggregation can reduce network traffic.
+
+A Combiner is an optimization and Hadoop does not guarantee that it will always run.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{08-combiner-results.PNG}
+\caption{Combiner execution and results}
+\end{figure}
+
+\section{Experiment C: Map-only Processing}
+
+The late check-in extraction was executed with zero reducers.
+
+The job launched one mapper and produced four output records. Since no reducer was launched, there was no reducer-side grouping or aggregation.
+
+Map-only processing is useful when records can be filtered or transformed independently.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{09-map-only-results.PNG}
+\caption{Map-only job results}
+\end{figure}
+
+\section{Experiment D: Large Dataset}
+
+A synthetic CSV dataset containing 10,000 data records and one header row was generated.
+
+The dataset was uploaded to HDFS and processed using department aggregation.
+
+\begin{table}[H]
+\centering
+\caption{Large dataset execution details}
+\begin{tabular}{lr}
+\toprule
+\textbf{Metric} & \textbf{Value}\\
+\midrule
+Data records & 10,000\\
+CSV lines including header & 10,001\\
+Local input size & Approximately 548 KB\\
+HDFS input size & Approximately 545.2 KB\\
+Map tasks & 1\\
+Reduce tasks & 1\\
+Map output records & 6,000\\
+Reduce output records & 3\\
+Elapsed time & Approximately 17.8 seconds\\
+Failed shuffles & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The final aggregation results were:
+
+\begin{table}[H]
+\centering
+\caption{Large dataset aggregation results}
+\begin{tabular}{lc}
+\toprule
+\textbf{Department} & \textbf{Check-in count}\\
+\midrule
+Computer Science & 2001\\
+Mathematics & 1999\\
+Physics & 2000\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The total number of check-ins was 6,000, which matches the number of mapper output records. The execution time is specific to the local environment and should not be considered a general Hadoop performance benchmark.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{10-large-dataset-results.PNG}
+\caption{Large dataset processing results}
+\end{figure}
+
+% ==================================================
+\chapter{Task 5: YARN Monitoring}
+
+YARN was used to monitor the MapReduce applications.
+
+The application status command was executed for the large dataset job. The application completed successfully with the following status:
+
+\begin{itemize}
+    \item State: FINISHED
+    \item Final State: SUCCEEDED
+    \item Progress: 100\%
+\end{itemize}
+
+The application list showed zero currently running applications because all submitted jobs had already completed.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{11-yarn-monitoring.PNG}
+\caption{YARN application monitoring}
+\end{figure}
+
+% ==================================================
+\chapter{Discussion and Answers to Report Questions}
+
+\section{1. Differences Between HDFS, YARN, and MapReduce}
+
+\begin{itemize}
+    \item \textbf{HDFS:} A distributed file system used to store large datasets across a cluster.
+    \item \textbf{YARN:} Manages cluster resources and schedules applications.
+    \item \textbf{MapReduce:} A programming model used to process data in parallel through Map and Reduce operations.
+\end{itemize}
+
+\section{2. MapReduce Data Flow}
+
+Input data is read from HDFS and divided into input splits. Mappers process records and emit intermediate key-value pairs. Hadoop partitions, shuffles, and sorts these pairs before sending each key and its associated values to a reducer. Reducers aggregate the values and write the final results to HDFS.
+
+\section{3. Input and Intermediate Key-Value Types in Hadoop Streaming}
+
+Hadoop Streaming passes input records to the mapper through standard input as text lines. The mapper writes tab-separated key-value pairs to standard output.
+
+For WordCount, an example intermediate pair is:
+
+\begin{lstlisting}
+hadoop    1
+\end{lstlisting}
+
+The reducer receives grouped keys and their associated values as text.
+
+\section{4. Shuffle and Sort}
+
+Shuffle and Sort transfers mapper output to reducers, groups records by key, and sorts the keys. All values associated with the same key are sent to the same reducer.
+
+\section{5. Role of the Partitioner}
+
+The Partitioner determines which reducer receives each key. It ensures that identical keys are assigned to the same reducer. If the same key were sent to different reducers, its aggregation could be split and the final result could be incorrect.
+
+\section{6. Why Does a Combiner Reduce Network Traffic?}
+
+A Combiner performs local aggregation on mapper output before data is transferred to reducers. This reduces the number of intermediate records sent over the network.
+
+It is safe when the operation supports repeated local aggregation, such as sum or count, and is associative and commutative. A Combiner is not guaranteed to execute for every mapper.
+
+\section{7. Comparison of One Reducer, Two Reducers, and Map-only}
+
+\begin{itemize}
+    \item \textbf{One reducer:} All grouped keys are processed by a single reducer.
+    \item \textbf{Two reducers:} Keys are partitioned between two reducers, allowing parallel processing.
+    \item \textbf{Map-only:} No reducer is launched; mapper output is written directly.
+\end{itemize}
+
+In this practical work, one and two reducers produced identical department counts. Map-only processing extracted four late check-ins without grouping.
+
+\section{8. Why Does Hadoop Reject an Existing Output Directory?}
+
+Hadoop avoids overwriting an existing output directory because doing so could destroy previous results. Each job must use a new output directory, or the old directory must be deliberately removed before rerunning the job.
+
+\section{9. Relationship Between Input Splits and Mapper Tasks}
+
+Input splits determine the logical portions of input processed by mappers. Hadoop generally launches one map task per input split, not necessarily one mapper per file. A file can produce multiple splits, depending on its size, the input format, and the configuration.
+
+\section{10. Comparison Between TP06 Spark Structured Streaming and TP07 Hadoop MapReduce}
+
+\begin{table}[H]
+\centering
+\caption{Spark Structured Streaming and Hadoop MapReduce}
+\small
+\begin{tabular}{p{3cm}p{5cm}p{5cm}}
+\toprule
+\textbf{Aspect} & \textbf{Spark Structured Streaming} & \textbf{Hadoop MapReduce}\\
+\midrule
+Processing model & Streaming or micro-batch processing & Batch processing\\
+Input source in practical work & Kafka & HDFS files\\
+Latency & Designed for lower-latency processing & Typically higher batch latency\\
+State & Can maintain state across batches & Jobs process finite input datasets\\
+Use cases & Live monitoring and alerts & Historical aggregation and analysis\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{11. Continuous Campus Alerts or Nightly Historical Analysis}
+
+Spark Structured Streaming is more suitable for continuous campus alerts because it can process incoming events with lower latency.
+
+Hadoop MapReduce is suitable for nightly historical analysis because it processes stored datasets in batch jobs.
+
+\section{12. Problems Encountered and Solutions}
+
+\textbf{Problem 1: CSV header and input splits.}
+
+The small CSV file was initially divided into multiple input splits. A split without the header caused the CSV mapper to fail because it uses Python's \texttt{csv.DictReader}.
+
+The issue was resolved by setting:
+
+\begin{lstlisting}
+-D mapreduce.input.fileinputformat.split.minsize=10000000
+\end{lstlisting}
+
+This caused the small CSV file to be processed as one input split.
+
+\textbf{Problem 2: Existing output directories.}
+
+Hadoop rejected jobs that attempted to write to an output directory that already existed.
+
+The solution was to use a new output directory for each execution.
+
+% ==================================================
+\chapter{Conclusion}
+
+This practical work demonstrated how Hadoop stores and processes data using HDFS, YARN, and MapReduce.
+
+Hadoop Streaming allowed Python scripts to perform WordCount and campus event analytics. The experiments demonstrated reducer parallelism, Combiner optimization, Map-only processing, large dataset aggregation, and YARN application monitoring.
+
+The results confirmed that Hadoop can process structured and unstructured data using distributed processing concepts. The practical work also highlighted the importance of input splits, output directory management, and monitoring execution counters.
+
+\end{document}

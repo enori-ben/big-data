@@ -1,0 +1,5 @@
+Hadoop is a framework for big data processing
+Hadoop uses HDFS to store big data
+MapReduce processes data in parallel
+Hadoop uses MapReduce for data processing
+Big data processing with Hadoop and Spark
