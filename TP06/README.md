@@ -9,9 +9,13 @@
 
 This project implements a real-time campus attendance analytics system using Apache Kafka and Apache Spark Structured Streaming.
 
-A Kafka producer generates synthetic campus events, including student check-ins and course-related events. These events are published to a Kafka topic and processed by Spark to calculate attendance statistics using event-time windows.
+A Python producer generates synthetic campus events, including student check-ins and course-related events. These events are published to a Kafka topic and processed by Spark to calculate attendance statistics using event-time windows.
+
+The main producer test generated 100 synthetic events for 20 student identifiers (S101–S120) across three departments: Computer Science, Mathematics, and Physics. Approximately 80% of the generated events were check-ins and 20% were open-course events.
 
 An additional Spark application detects late check-ins and identifies each student's first daily check-in.
+
+**Report:** [TP06 Practical Work Report (PDF)](report.pdf)
 
 ## Technologies
 
@@ -27,17 +31,15 @@ An additional Spark application detects late check-ins and identifies each stude
 ## Project Structure
 
 ```text
-tp06-stream-processing/
-│
+TP06/
 ├── producer.py
 ├── spark_stream.py
 ├── late_checkin.py
 ├── flink_window.sql
 ├── requirements.txt
 ├── README.md
-├── report.md
+├── report.pdf
 ├── .gitignore
-│
 └── screenshots/
     ├── kafka_topic.png
     ├── producer_output.png
@@ -76,7 +78,7 @@ python -m pip install -r requirements.txt
 
 ## Kafka Topic
 
-The application uses the following Kafka topic:
+The application uses the Kafka topic:
 
 ```text
 campus-events
@@ -107,6 +109,22 @@ python producer.py
 
 The producer sends synthetic JSON events to Kafka. Spark consumes and processes these events in streaming micro-batches.
 
+## Main Streaming Configuration and Output
+
+The main Spark application reads JSON messages from the Kafka topic `campus-events`, parses the event fields, converts `eventTime` into an event-time timestamp, and filters the stream to retain only `check-in` events.
+
+The aggregation groups check-ins by department using a two-minute event-time window that slides every one minute. A two-minute watermark is configured to manage late-arriving events. The streaming query uses update output mode and a five-second processing-time trigger.
+
+The console sink is configured with:
+
+- `truncate = false` to display complete window values without truncating long fields.
+- `numRows = 100` to display up to 100 aggregation-result rows per micro-batch.
+- A checkpoint directory at `./checkpoint/campus-events-recovery` to preserve streaming progress and state for recovery.
+
+**Important:** `numRows = 100` controls the maximum number of result rows printed by the console sink in each micro-batch. It does not mean that Spark receives or displays exactly 100 raw Kafka events. Since the stream filters out non-check-in events and groups the remaining events by time window and department, the number of displayed aggregation rows can be smaller than the number of produced events.
+
+The two-minute window with a one-minute slide creates overlapping windows. A later empty micro-batch can occur when there are no new aggregation updates. If a batch takes longer than five seconds, Spark may report that processing is falling behind; this warning alone does not mean the application has failed.
+
 ## Running the Attendance Analysis
 
 The additional application detects all late check-ins and calculates the first daily check-in for each student.
@@ -131,7 +149,7 @@ It is included for query analysis. Flink execution was not performed as part of 
 
 Spark checkpoint directories are used to store streaming progress and state information, supporting recovery after application interruption.
 
-Checkpoint data is generated locally and is intentionally excluded from version control.
+Checkpoint data is generated locally and is intentionally excluded from version control. When changing the query's stateful logic, use a fresh checkpoint directory for a clean test; an existing checkpoint preserves previously recorded offsets and state.
 
 ## Screenshots
 
@@ -141,5 +159,5 @@ The `screenshots/` directory contains evidence of Kafka topic creation, event pr
 
 - The data used in this project is synthetic and intended for educational purposes.
 - The attendance application is not connected to a real university attendance system.
-- The accuracy of the attendance analysis depends on the timestamps and data supplied by the producer.
+- Event-time results depend on the timestamps supplied by the producer and the configured watermark.
 - Flink SQL is documented as a query-design exercise, not as an executed Flink job.
